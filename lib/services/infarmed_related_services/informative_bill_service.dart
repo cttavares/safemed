@@ -77,6 +77,7 @@ class InformativeBillService {
           bill.medName,
           bill.pdfUrl,
           bill.therapeuticIndications.join(' '),
+          bill.therapeuticIndicationsKey.join(' '),
           bill.criticalAdvices ?? '',
           bill.howToStore ?? '',
           bill.pregnancyRisk ?? '',
@@ -138,6 +139,7 @@ class InformativeBillService {
 
   InformativeBill _informativeBillFromRow(Map<String, Object?> row) {
     final indicacoes = _listFromJson(row['indicacoes_json']);
+    final indicacoesKey = _listFromJson(row['indicacoes_key_json']);
     final efeitosJson = _mapFromJson(row['efeitos_json']);
     final frequentes = _listFromJson(efeitosJson['frequentes']);
     final outros = _listFromJson(efeitosJson['outros']);
@@ -148,6 +150,7 @@ class InformativeBillService {
       medName: _stringValue(row['medicamento']),
       pdfUrl: _stringValue(row['pdf_url']),
       therapeuticIndications: indicacoes,
+      therapeuticIndicationsKey: indicacoesKey,
       adverseReactions: [
         AdverseReactions(frequent: frequentes, other: outros),
       ],
@@ -180,6 +183,7 @@ class InformativeBillService {
       medName: entry.medName,
       pdfUrl: entry.infoUrl,
       therapeuticIndications: const [],
+      therapeuticIndicationsKey: const [],
       adverseReactions: const [],
       howToStore: null,
       criticalAdvices: null,

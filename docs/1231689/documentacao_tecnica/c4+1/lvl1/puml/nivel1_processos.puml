@@ -1,0 +1,26 @@
+@startuml
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+
+actor "Utente" as User
+participant "SafeMed" as App
+participant "OCR / Câmara" as Capture
+participant "Motor de risco" as Risk
+participant "SQLite local" as Db
+participant "Infarmed" as Infarmed
+
+User -> App : Procurar medicamento ou introduzir prescrição
+App -> Capture : Ler imagem de medicamento ou prescrição
+Capture --> App : objeto / texto reconhecido
+App -> Db : Procurar medicamento e folheto
+Db --> App : dados locais
+App -> Risk : Avaliar risco 
+Risk --> Db : Obter informações e dados associados
+Db --> Risk : informação clínica
+Risk --> App : alertas e detalhes de risco
+opt O utente quer abrir o detalhe externo
+App -> Infarmed : Abrir detalhe externo
+end
+App --> User : apresentar resultado simplificado
+
+@enduml

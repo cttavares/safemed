@@ -1,0 +1,83 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "SafeMed Flutter App" {
+  component "HomeScreen" as HomeScreen
+  component "PrescriptionScreen" as PrescriptionScreen
+  component "MedicationExplorerScreen" as MedicationExplorerScreen
+  component "Profile / Plan / Alerts / Settings" as CoreScreens
+  component "BarcodeScanScreen" as BarcodeScanScreen
+  component "OcrScreen" as OcrScreen
+}
+
+package "Medication Explorer Core" {
+  component "MedicationExplorerMatchEngine" as MatchEngine
+  component "MedicationExplorerService" as ExplorerService
+  component "MedicationExplorerCameraController" as CameraController
+  component "VisionDetectionWorker" as VisionWorker
+  component "YoloPainter" as YoloPainter
+}
+
+package "Data Services" {
+  component "DrugRegistService" as DrugService
+  component "InformativeBillService" as BillService
+  component "ProfileStore" as ProfileStore
+  component "PlanStore" as PlanStore
+  component "MedicationHistoryStore" as HistoryStore
+  component "AlertStore" as AlertStore
+  component "AppSettingsStore" as SettingsStore
+}
+
+package "Scanner & Input" {
+  component "OcrService" as OcrService
+  component "SpeechToText" as SpeechToText
+  component "FlutterTts" as FlutterTts
+}
+
+package "External / Assets" {
+  component "Local Asset DB" as LocalDb <<database>>
+  component "YOLO TFLite Model" as YoloModel <<file>>
+  component "Google ML Kit OCR" as MlKit <<external>>
+  component "camera / flutter_vision" as CameraVision <<external>>
+  component "Infarmed Web" as InfarmedWeb <<external>>
+}
+
+package "Pipelines" {
+  component "Webscraping Pipeline" as Scraping
+  component "YOLO Dataset Training Pipeline" as Training
+}
+
+HomeScreen --> CoreScreens
+HomeScreen --> MedicationExplorerScreen
+HomeScreen --> PrescriptionScreen
+
+PrescriptionScreen --> BarcodeScanScreen
+PrescriptionScreen --> OcrScreen
+
+MedicationExplorerScreen --> MatchEngine
+MedicationExplorerScreen --> CameraController
+MedicationExplorerScreen --> OcrService
+MedicationExplorerScreen --> SpeechToText
+MedicationExplorerScreen --> FlutterTts
+MedicationExplorerScreen --> DrugService
+MedicationExplorerScreen --> BillService
+
+MatchEngine --> ExplorerService
+ExplorerService --> DrugService
+ExplorerService --> BillService
+
+CameraController --> VisionWorker
+CameraController --> CameraVision
+VisionWorker --> YoloModel
+OcrService --> MlKit
+
+DrugService --> LocalDb
+BillService --> LocalDb
+
+Scraping -0)-> LocalDb
+Scraping --> InfarmedWeb
+Training --> YoloModel
+
+@enduml

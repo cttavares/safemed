@@ -1,0 +1,47 @@
+@startuml
+' Configurações estéticas minimalistas (fundo branco, linhas pretas)
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+skinparam component {
+    BackgroundColor #f1f1f1
+    BorderColor black
+    ArrowColor black
+}
+skinparam note {
+    BackgroundColor #FFFFCC 
+    BorderColor black
+}
+
+' --- 1. ATORES (Quem interage com o sistema) ---
+() "Utente / Cuidador" as Ator
+() "Administrador / Desenvolvedor" as Admin
+
+' --- 2. O TEU SISTEMA (Caixa Preta Central) ---
+' Usamos "component" para manter o ícone de componente no canto da caixa
+component "«system»\nSafeMed" as SafeMed_System
+
+' Nota descritiva de alto nível ancorada ao sistema
+note top of SafeMed_System
+  Aplicação móvel local-first para auxílio na gestão,
+  identificação e tomada segura de medicação.
+end note
+
+' --- 3. SISTEMAS EXTERNOS (Fronteiras do ecossistema) ---
+component "«external system»\nInfarmed" as Infarmed_Ext
+component "«external / system component»\nServiços de IA (OCR/Deteção)" as IA_Services
+
+' --- --- RELACIONAMENTOS (Fluxos de Alto Nível) --- ---
+
+' O utilizador interage diretamente com a aplicação
+Ator -left-> SafeMed_System : Utiliza para validar receitas e identificar caixas
+Admin -right-> SafeMed_System : Gere dados e treina modelos
+
+' Interação do SafeMed com o Ecossistema do Infarmed (Scraping/Sincronização)
+SafeMed_System --down--> Infarmed_Ext : Sincroniza catálogo de medicamentos\ne acede a folhetos informativos
+
+' Interação do SafeMed com as ferramentas de Visão Computacional
+SafeMed_System -up-> IA_Services : Submete imagens para extração\nde texto (OCR) e reconhecimento (YOLO)
+
+@enduml

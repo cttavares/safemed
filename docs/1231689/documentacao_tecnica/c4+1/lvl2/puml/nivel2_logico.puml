@@ -1,0 +1,69 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+skinparam component {
+    BackgroundColor #f1f1f1
+    BorderColor black
+    ArrowColor black
+}
+skinparam database {
+    BackgroundColor white
+    BorderColor black
+}
+skinparam note {
+    BackgroundColor #FFFFCC 
+    BorderColor black
+}
+
+' --- ELEMENTOS EXTERNOS (Atores e Pipelines) ---
+() "Utente / Cuidador" as Ator
+component "«external»\nWebscraping Pipeline" as Pipeline_Scraping
+component "«external»\nYOLO Training Pipeline" as Pipeline_YOLO
+component "«external»\nInfarmed Web" as Infarmed_Web
+component "«external»\nGoogle ML Kit (OCR)" as ML_Kit
+component "«external»\nMotor YOLO (inferência)" as Motor_YOLO
+
+' --- SISTEMA PRINCIPAL (Nível 2 - Contêineres) ---
+rectangle "«system»\nSafeMed (aplicação móvel)" as SafeMed_System {
+    
+    ' Agrupamento dos contêineres internos
+    frame "Subcomponentes internos" {
+        database "SQLite local" as DB_Local
+        component "Flutter App (UI)" as Flutter_UI
+        component "Serviços locais (Risk, Explorer)" as Servicos_Locais
+    }
+}
+
+' Nota descritiva do Sistema ancorada à caixa principal
+note right of SafeMed_System
+  SafeMed: Aplicação móvel local-first para apoio à
+  tomada de medicação. Recolhe prescrições (OCR/barcode),
+  identifica medicamentos por imagem, avalia riscos
+  e expõe um catálogo local sincronizado com dados
+  obtidos por webscraping ao Infarmed.
+end note
+
+' --- RELACIONAMENTOS E FLUXOS ---
+
+' Fluxo do Utilizador
+Ator -right-> Flutter_UI : Interage com a app
+
+' Ligações do Pipeline de Scraping
+Pipeline_Scraping --> DB_Local : pre-popula/atualiza
+Pipeline_Scraping --> Infarmed_Web : Extrai dados (Playwright)
+
+' Conexões internas do ecossistema Flutter
+Flutter_UI --> Servicos_Locais : Solicita ações/regras
+Flutter_UI --> DB_Local : Lê dados expostos
+
+' Conexões dos Serviços Locais com o exterior e BD
+Servicos_Locais --> DB_Local : Consulta/Lookup (opcional)
+Servicos_Locais --> ML_Kit : OCR
+Servicos_Locais --> Motor_YOLO : visão/inferência
+
+' Ligação do Treino para o motor local
+Pipeline_YOLO --> Motor_YOLO : Exporta pesos (.tflite)
+
+@enduml

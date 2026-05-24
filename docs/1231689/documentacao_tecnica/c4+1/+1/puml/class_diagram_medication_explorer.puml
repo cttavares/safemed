@@ -1,0 +1,162 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+
+package "Models" {
+  class MedicationMatch {
+    +name: String
+    +aliases: List<String>
+    +reason: String
+    +source: String
+    +entryId: String?
+  }
+
+  class DrugRegist {
+    +id: int
+    +nRegisto: int
+    +dci: String
+    +medName: String
+    +form: String
+    +dosage: String
+    +boxsize: String
+    +cnpem: int
+    +commercialized: String
+    +isGeneric: bool
+    +infoUrl: String
+  }
+
+  class AdverseReactions {
+    +frequent: List<String>
+    +other: List<String>
+  }
+
+  class InformativeBill {
+    +id: int
+    +dci: String
+    +medName: String
+    +pdfUrl: String
+    +therapeuticIndications: List<String>
+    +therapeuticIndicationsKey: List<String>
+    +adverseReactions: List<AdverseReactions>
+    +howToStore: String?
+    +criticalAdvices: String?
+    +minimumAge: int?
+    +pregnancyRisk: String?
+    +pregnancyNote: String?
+    +breastfeedingRisk: String?
+    +breastfeedingNote: String?
+  }
+}
+
+package "Services" {
+  class DrugRegistService {
+    +isInitialized: bool
+    +count: int
+    +all: List<DrugRegist>
+    +init(): Future<void>
+    +search(query: String): List<DrugRegist>
+    +findByCnpem(cnpem: String): DrugRegist?
+    +getEntryById(id: String): DrugRegist?
+  }
+
+  class InformativeBillService {
+    +isInitialized: bool
+    +count: int
+    +all: List<InformativeBill>
+    +init(): Future<void>
+    +getByDrugRegist(entry: DrugRegist): InformativeBill?
+    +resolveFor(entry: DrugRegist): InformativeBill
+    +search(query: String): List<InformativeBill>
+  }
+
+  class MedicationExplorerService {
+    +searchText(text: String, source: String): List<MedicationMatch>
+    +searchBarcode(barcode: String): List<MedicationMatch>
+  }
+}
+
+package "Screens" {
+  class MedicationExplorerMatchEngine {
+    +visionMatches: List<MedicationMatch>
+    +ocrMatches: List<MedicationMatch>
+    +manualMatches: List<MedicationMatch>
+    +matches: List<MedicationMatch>
+    +lastOcrSnippet: String
+    +updateVisionTags(tags: Iterable<String>): void
+    +updateOcrText(text: String): void
+    +searchManual(text: String): void
+    +clearManualSearch(): void
+  }
+
+  class MedicationExplorerCameraController {
+    +cameraController: CameraController?
+    +availableCameras: List<CameraDescription>
+    +cameraEnabled: bool
+    +liveVisionEnabled: bool
+    +cameraReady: bool
+    +visionReady: bool
+    +visionSupported: bool
+    +visionStatus: String
+    +detections: List<Map<String, dynamic>>
+    +lastDetectedTags: String
+    +bootstrap(): Future<void>
+    +initializeCamera(): Future<void>
+    +setCameraEnabled(value: bool): Future<void>
+    +setLiveVisionEnabled(value: bool): Future<void>
+    +toggleTorch(): Future<void>
+    +switchCamera(): Future<void>
+    +refreshStream(): Future<void>
+    +disposeResources(): Future<void>
+  }
+
+  class VisionDetectionWorker {
+    +results: Stream<VisionFrameResult>
+    +start(...): Future<VisionDetectionWorker>
+    +sendFrame(...): void
+    +dispose(): Future<void>
+  }
+
+  class VisionFrameResult {
+    +frameId: int
+    +detections: List<Map<String, dynamic>>
+    +error: String?
+  }
+
+  class MedicationExplorerScreen <<screen>>
+  class YoloPainter <<painter>>
+}
+
+MedicationExplorerScreen --> MedicationExplorerCameraController
+MedicationExplorerScreen --> MedicationExplorerMatchEngine
+MedicationExplorerScreen --> OcrScreen
+MedicationExplorerScreen --> FlutterTts
+MedicationExplorerScreen --> SpeechToText
+MedicationExplorerScreen --> DrugRegistService
+MedicationExplorerScreen --> InformativeBillService
+
+MedicationExplorerMatchEngine --> MedicationExplorerService
+MedicationExplorerMatchEngine "1" o-- "0..*" MedicationMatch
+
+MedicationExplorerService --> DrugRegistService
+MedicationExplorerService --> InformativeBillService
+MedicationExplorerService ..> MedicationMatch : creates
+
+DrugRegistService "1" o-- "0..*" DrugRegist
+InformativeBillService "1" o-- "0..*" InformativeBill
+InformativeBill "1" o-- "0..*" AdverseReactions
+
+MedicationExplorerCameraController --> VisionDetectionWorker
+MedicationExplorerCameraController --> CameraController
+MedicationExplorerCameraController --> CameraDescription
+VisionDetectionWorker --> VisionFrameResult
+YoloPainter ..> VisionFrameResult
+YoloPainter ..> MedicationExplorerCameraController
+
+class CameraController <<external>>
+class CameraDescription <<external>>
+class OcrScreen <<screen>>
+class SpeechToText <<external>>
+class FlutterTts <<external>>
+
+@enduml

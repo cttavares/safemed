@@ -16,6 +16,7 @@ class InformativeBill {
   
   // Webscraping (Folheto PDF)
   final List<String> therapeuticIndications; 
+  final List<String> therapeuticIndicationsKey; // Chaves de busca para indicações terapêuticas (ex: "hipertensão", "diabetes", etc.)
 
   final List<AdverseReactions> adverseReactions;
 
@@ -35,6 +36,7 @@ class InformativeBill {
     required this.medName,
     required this.pdfUrl,
     this.therapeuticIndications = const [],
+    this.therapeuticIndicationsKey = const [],
     this.adverseReactions = const [],
     this.howToStore,
     this.criticalAdvices,

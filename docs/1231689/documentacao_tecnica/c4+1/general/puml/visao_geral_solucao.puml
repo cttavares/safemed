@@ -1,0 +1,67 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "Aplicação SafeMed" {
+  [Ecrã inicial]
+  [Gestão de perfis]
+  [Prescrição e OCR]
+  [Medication Explorer]
+  [Planos, alertas e histórico]
+}
+
+package "Serviços locais" {
+  [Motor de risco]
+  [Serviço de medicamentos]
+  [Serviço de folhetos]
+  [Agendador de notificações]
+}
+
+package "Aquisição inteligente" {
+  [Câmara]
+  [OCR]
+  [Visão computacional YOLO]
+  [Voz]
+  [Código de barras]
+  [Webscraping Infarmed]
+}
+
+package "Dados e treino" {
+  [SQLite local]
+  [Base de folhetos]
+  [Treino e exportação YOLO]
+}
+
+package "Sistemas externos" {
+  [Infarmed]
+  [Google ML Kit]
+}
+
+[Ecrã inicial] --> [Gestão de perfis]
+[Ecrã inicial] --> [Prescrição e OCR]
+[Ecrã inicial] --> [Medication Explorer]
+[Ecrã inicial] --> [Planos, alertas e histórico]
+
+[Prescrição e OCR] --> [OCR]
+[Prescrição e OCR] --> [Código de barras]
+[Medication Explorer] --> [Câmara]
+[Medication Explorer] --> [Visão computacional YOLO]
+[Medication Explorer] --> [Voz]
+
+[Gestão de perfis] --> [Motor de risco]
+[Prescrição e OCR] --> [Motor de risco]
+[Medication Explorer] --> [Serviço de medicamentos]
+[Medication Explorer] --> [Serviço de folhetos]
+
+[Serviço de medicamentos] --> [SQLite local]
+[Serviço de folhetos] --> [SQLite local]
+[Motor de risco] --> [SQLite local]
+[OCR] --> [Google ML Kit]
+[Visão computacional YOLO] --> [Treino e exportação YOLO]
+[Webscraping Infarmed] --> [Infarmed]
+[Webscraping Infarmed] --> [SQLite local]
+[Webscraping Infarmed] --> [Base de folhetos]
+[Serviço de folhetos] --> [Base de folhetos]
+
+@enduml

@@ -286,7 +286,7 @@ class MedicationExplorerCameraController extends ChangeNotifier {
       imageHeight: image.height,
       imageWidth: image.width,
       iouThreshold: 0.4,
-      confThreshold: 0.8,
+      confThreshold: 0.6,
       classThreshold: 0.3,
     );
   }

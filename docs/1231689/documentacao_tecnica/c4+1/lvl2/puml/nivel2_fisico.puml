@@ -1,0 +1,39 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+node "Dispositivo móvel Android/iOS" as Mobile {
+  node "Aplicação SafeMed" as AppNode {
+    artifact "Flutter UI"
+    artifact "Serviços locais"
+    artifact "Modelos e ecrãs"
+  }
+
+  node "Armazenamento local" as LocalStorage {
+    database "SQLite meds_infarmed"
+    artifact "SharedPreferences"
+    artifact "Assets YOLO TFLite"
+  }
+
+  node "Isolado de visão" as Isolate {
+    artifact "VisionDetectionWorker"
+  }
+}
+
+cloud "Infarmed" as Infarmed
+cloud "Google ML Kit" as MlKit
+node "Máquina de preparação" as BuildMachine {
+  artifact "Web scraping"
+  artifact "Treino e exportação YOLO"
+}
+
+AppNode --> LocalStorage : leitura/escrita local
+AppNode --> Isolate : envio de frames
+AppNode --> Infarmed : HTTPS
+AppNode --> MlKit : processamento OCR
+BuildMachine --> Infarmed : scraping Playwright
+BuildMachine --> LocalStorage : gera SQLite e assets
+BuildMachine --> AppNode : copia assets/modelos
+
+@enduml

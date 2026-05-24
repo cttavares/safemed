@@ -1,0 +1,46 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor "Utente / Cuidador" as User
+actor "Administrador / Desenvolvedor" as Admin
+
+rectangle "SafeMed" {
+  usecase "Introduzir prescrição" as UC1
+  usecase "Extrair texto por OCR" as UC2
+  usecase "Identificar medicamento por imagem" as UC3
+  usecase "Pesquisar medicamento por texto" as UC5
+  usecase "Pesquisar medicamento por voz" as UC6
+  usecase "Avaliar riscos da medicação" as UC8
+  usecase "Consultar detalhes do medicamento" as UC9
+}
+
+rectangle "Treinar modelos de Visão Computacional" {
+  usecase "Criar dataset" as UC10
+  usecase "Treinar modelo" as UC11
+  usecase "Exportar modelopara formato compativel com mobile" as UC12
+}
+
+rectangle "Scraping e atualização de dados de medicamentos" {
+  usecase "Obter lista de substâncias ativas" as UC13
+  usecase "Obter medicamentos" as UC14
+  usecase "Obter folhetos informativos com informação parsed" as UC15
+  usecase "Atualizar base de dados local" as UC16
+}
+
+User --> UC1
+User --> UC5
+User --> UC6
+User --> UC8
+User --> UC9
+
+Admin --> UC10
+Admin --> UC11
+Admin --> UC12
+Admin --> UC13
+Admin --> UC14
+Admin --> UC15
+Admin --> UC16
+
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "Utente" as User
+participant "MedicationExplorerScreen" as UI
+participant "CameraController" as CameraController
+participant "VisionDetectionWorker" as VisionWorker
+participant "MedicationExplorerMatchEngine" as MatchEngine
+participant "MedicationExplorerService" as ExplorerService
+participant "DrugRegistService" as DrugService
+participant "InformativeBillService" as BillService
+participant "SQLite local" as Db
+participant "Google ML Kit" as MlKit
+participant "Motor YOLO" as Yolo
+
+User -> UI : Activar exploração de medicamentos
+UI -> CameraController : Inicializar câmara e visão
+CameraController -> Yolo : Carregar modelo TFLite
+CameraController -> VisionWorker : Iniciar isolado de visão
+VisionWorker --> CameraController : pronto
+UI -> CameraController : Receber frames da câmara
+CameraController -> VisionWorker : Enviar frame para inferência
+VisionWorker -> Yolo : Detectar objectos / tags
+Yolo --> VisionWorker : deteções
+VisionWorker --> CameraController : resultados da visão
+CameraController -> MatchEngine : Actualizar tags detectadas
+MatchEngine -> ExplorerService : Pesquisar por visão
+ExplorerService -> DrugService : Procurar correspondências
+DrugService -> Db : Ler registos locais
+Db --> DrugService : medicamentos
+ExplorerService -> BillService : Obter folhetos associados
+BillService -> Db : Ler folhetos locais
+Db --> BillService : folhetos
+ExplorerService --> MatchEngine : matches finais
+MatchEngine --> UI : resultados combinados
+UI -> MlKit : Capturar texto por OCR quando solicitado
+MlKit --> UI : texto reconhecido
+UI -> MatchEngine : Actualizar OCR
+
+@enduml

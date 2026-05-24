@@ -1,0 +1,37 @@
+@startuml
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "Utente" as User
+participant "Medication Explorer Screen" as UI
+participant "Camera / OCR / Voz" as Capture
+participant "MedicationExplorerMatchEngine" as MatchEngine
+participant "MedicationExplorerService" as ExplorerService
+participant "DrugRegistService" as DrugService
+participant "InformativeBillService" as BillService
+participant "Motor de risco" as RiskEngine
+participant "SQLite local" as Db
+participant "Infarmed" as Infarmed
+
+User -> UI : Introduzir prescrição
+UI -> Capture : Ler texto, imagem ou PDF
+Capture --> UI : texto reconhecido / dados capturados
+UI -> MatchEngine : Actualizar pesquisa manual / OCR
+MatchEngine -> ExplorerService : Pesquisar texto
+ExplorerService -> DrugService : Procurar medicamentos
+DrugService -> Db : Ler registos locais
+Db --> DrugService : medicamentos
+ExplorerService -> BillService : Obter folhetos associados
+BillService -> Db : Ler folhetos locais
+Db --> BillService : folhetos
+ExplorerService --> MatchEngine : resultados combinados
+MatchEngine --> UI : lista de correspondências
+UI -> RiskEngine : Avaliar risco com perfil clínico
+RiskEngine -> DrugService : Obter dados do medicamento
+RiskEngine -> BillService : Obter informação clínica
+RiskEngine --> UI : classificação de risco e explicação
+UI -> Infarmed : Abrir detalhe externo quando necessário
+UI --> User : apresentar resultado final
+
+@enduml

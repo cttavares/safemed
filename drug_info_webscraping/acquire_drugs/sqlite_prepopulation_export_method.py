@@ -46,6 +46,7 @@ def create_tables(conn: sqlite3.Connection) -> None:
             medicamento TEXT NOT NULL,
             pdf_url TEXT,
             indicacoes_json TEXT,
+            indicacoes_key_json TEXT,
             efeitos_json TEXT,
             conservacao TEXT,
             aviso_critico TEXT,
@@ -106,6 +107,7 @@ def insert_informative_bills(conn: sqlite3.Connection, records: list[dict]) -> N
             record.get("pdf_url", ""),
             json.dumps(info_pdf.get("indicacoes", []), ensure_ascii=False),
             json.dumps(info_pdf.get("efeitos_indesejaveis", {}), ensure_ascii=False),
+            json.dumps(info_pdf.get("indicacoes_key", []), ensure_ascii=False),
             info_pdf.get("conservacao", ""),
             info_pdf.get("aviso_critico", ""),
             int(info_pdf.get("idade_minima") or 0),
@@ -118,10 +120,10 @@ def insert_informative_bills(conn: sqlite3.Connection, records: list[dict]) -> N
 
     conn.executemany("""
         INSERT OR REPLACE INTO informative_bills (
-            dci, medicamento, pdf_url, indicacoes_json, efeitos_json,
+            dci, medicamento, pdf_url, indicacoes_json, efeitos_json, indicacoes_key_json,
             conservacao, aviso_critico, idade_minima, gravidez_seguro, gravidez_nota,
             amamentacao_seguro, amamentacao_nota, source_key
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, rows)
 
 

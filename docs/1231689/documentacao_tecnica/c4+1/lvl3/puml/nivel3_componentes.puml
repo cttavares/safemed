@@ -1,0 +1,107 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+skinparam packageStyle rectangle
+
+skinparam component {
+    BackgroundColor #f1f1f1
+    BorderColor black
+    ArrowColor black
+}
+skinparam database {
+    BackgroundColor white
+    BorderColor black
+}
+skinparam rectangle {
+    BackgroundColor white
+    BorderColor black
+}
+
+' --- INFRAESTRUTURA EXTERNA E PLUGINS ---
+() "Plataforma Mobile UI\n(Câmara/Utilizador)" as External_Trigger
+component "Google ML Kit SDK" as MLKit_API
+component "camera / flutter_vision" as CameraVision
+
+' --- CONTÊINER PRINCIPAL (A TUA APP) ---
+rectangle "«container»\nAplicação Mobile SafeMed" as SafeMed_Container {
+
+    port " " as porta_entrada
+    
+    ' ====== CAMADA 1: FRAMEWORK AND DRIVERS (Externalidades) ======
+    rectangle "Framework and Drivers" as Layer_Frameworks {
+        component "Flutter Screens\n(UI Layer)" as UI_Screens
+    }
+    
+    ' Portas de Entrada para a lógica de negócio
+    () "Recognition Controller API" as Controller_API
+    () "Data Query API" as Data_API
+    
+    ' ====== CAMADA 2: INTERFACE ADAPTERS (Controladores / Serviços) ======
+    rectangle "Interface Adapters" as Layer_Adapters {
+        component "VisionDetectionWorker" as VisionWorker
+        component "OcrService" as OcrService
+        component "Local Stores\n(Profile, Plan, Alerts)" as Stores
+    }
+    
+    ' Interfaces do Core da Aplicação
+    () "Core Match API" as Core_API
+    
+    ' ====== CAMADA 3: APPLICATION CORE (Regras de Negócio) ======
+    rectangle "Application" as Layer_Application {
+        component "MedicationExplorer\nMatchEngine" as MatchEngine
+        component "Core Services\n(DrugRegist, BillService)" as Core_Services
+    }
+    
+    port " " as porta_saida_db
+}
+
+' --- ARMAZENAMENTO LOCAL ---
+database "SQLite Local\n(LocalDb)" as LocalDb
+component "YOLO TFLite Model" as YoloModel
+
+' --- PIPELINES DE SUPORTE (OFFLINE) ---
+component "Webscraping Pipeline" as Scraping
+component "YOLO Dataset\nTraining Pipeline" as Training
+component "Infarmed Web" as InfarmedWeb
+
+' ========================================================
+' --- LIGAÇÕES E FLUXO DO DIAGRAMA (CORRIGIDO) ---
+' ========================================================
+
+' 1. Input do Utilizador entra pela UI
+External_Trigger --> porta_entrada
+porta_entrada --> UI_Screens
+
+' 2. A UI consome os controladores locais através de APIs abstratas
+UI_Screens --> Controller_API
+Controller_API --> VisionWorker
+Controller_API --> OcrService
+
+UI_Screens --> Data_API
+Data_API --> Stores
+
+' 3. Os adaptadores usam os drivers de hardware/plugins (Inversão de Dependência)
+VisionWorker --> CameraVision : Captura frames
+VisionWorker --> YoloModel : Executa inferência local (.tflite)
+OcrService --> MLKit_API : Submete frame para OCR
+
+' 4. Os adaptadores comunicam com as regras de negócio
+VisionWorker --> Core_API
+OcrService --> Core_API
+Core_API --> MatchEngine
+
+' 5. O Core processa os dados com os serviços da aplicação
+MatchEngine --> Core_Services
+Core_Services --> Stores : Obtém dados para matching
+
+' 6. Os Stores persistem os dados através da porta de saída
+Stores --> porta_saida_db
+porta_saida_db => LocalDb
+
+' Fluxos de background independentes da App em runtime
+Scraping --> InfarmedWeb : Scraping via Playwright
+Scraping ..> LocalDb : População inicial da BD
+Training ..> YoloModel : Geração do ficheiro de pesos
+
+@enduml
