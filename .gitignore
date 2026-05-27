@@ -94,3 +94,6 @@ analyze_out.txt
 
 # env files
 *.env
+
+# API keys / secrets — never commit
+lib/config/secrets.dart
