@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+skinparam component {
+    BackgroundColor #f1f1f1
+    BorderColor black
+}
+
+package "Flutter UI" {
+    component "PlanDetailScreen"
+    component "AlertsScreen"
+    component "PlanFormScreen"
+}
+
+package "Services / BLoC" {
+    component "LlmReviewService"
+    component "RiskEngine"
+}
+
+package "Stores (State)" {
+    component "ProfileStore"
+    component "PlanStore"
+    component "AlertStore"
+    component "MedicationHistoryStore"
+}
+
+PlanDetailScreen --> LlmReviewService
+PlanDetailScreen --> PlanStore
+PlanDetailScreen --> RiskEngine
+AlertsScreen --> AlertStore
+AlertsScreen --> MedicationHistoryStore
+
+LlmReviewService --> ProfileStore
+RiskEngine --> ProfileStore
+@enduml

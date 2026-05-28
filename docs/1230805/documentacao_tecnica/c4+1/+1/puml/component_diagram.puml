@@ -1,0 +1,63 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "SafeMed App (Gestão Clínica)" {
+  component "HomeScreen" as HomeScreen
+  component "PlanDetailScreen" as PlanDetailScreen
+  component "PlanFormScreen" as PlanFormScreen
+  component "AlertsScreen" as AlertsScreen
+  component "ProfileListScreen" as ProfileListScreen
+  component "ProfileFormScreen" as ProfileFormScreen
+}
+
+package "Core & Services" {
+  component "LlmReviewService" as LlmReviewService
+  component "RiskEngine" as RiskEngine
+  component "HttpClient (dart:io)" as HttpClient
+}
+
+package "State / Stores" {
+  component "ProfileStore" as ProfileStore
+  component "PlanStore" as PlanStore
+  component "AlertStore" as AlertStore
+  component "MedicationHistoryStore" as MedicationHistoryStore
+}
+
+package "External APIs" {
+  component "Gemini API" as Gemini <<external>>
+  component "Groq API" as Groq <<external>>
+}
+
+package "Storage" {
+  component "SharedPreferences" as SharedPrefs <<database>>
+}
+
+HomeScreen --> PlanDetailScreen
+HomeScreen --> AlertsScreen
+HomeScreen --> ProfileListScreen
+
+ProfileListScreen --> ProfileFormScreen
+PlanDetailScreen --> PlanFormScreen
+AlertsScreen --> PlanFormScreen
+
+ProfileFormScreen --> ProfileStore
+PlanFormScreen --> PlanStore
+AlertsScreen --> AlertStore
+AlertsScreen --> MedicationHistoryStore
+
+PlanDetailScreen --> LlmReviewService
+PlanDetailScreen --> PlanStore
+PlanDetailScreen --> RiskEngine
+
+LlmReviewService --> HttpClient
+HttpClient --> Gemini
+HttpClient --> Groq
+
+ProfileStore --> SharedPrefs
+PlanStore --> SharedPrefs
+AlertStore --> SharedPrefs
+MedicationHistoryStore --> SharedPrefs
+
+@enduml

@@ -1,0 +1,22 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+actor "Utente" as User
+participant "SafeMed" as System
+
+User -> System: Configura perfil clínico (alergias, patologias)
+User -> System: Submete plano de prescrição
+System -> System: Avalia risco localmente (RiskEngine)
+System -> User: Mostra alertas determinísticos
+User -> System: Pede "Revisão Inteligente"
+System -> System: Envia para LLM
+System -> User: Apresenta relatório Markdown
+
+... Hora da Toma ...
+System -> User: Dispara Alarme
+User -> System: Confirma toma ("Taken")
+System -> System: Grava no Histórico
+
+@enduml

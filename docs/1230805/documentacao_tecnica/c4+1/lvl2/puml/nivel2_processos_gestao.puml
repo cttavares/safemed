@@ -1,0 +1,18 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+participant "PlanFormScreen" as UI
+participant "RiskEngine" as Risk
+participant "AlertStore" as Alarmes
+participant "PlanStore" as Planos
+
+UI -> Planos: Valida dados do plano
+Planos -> Risk: checkPlan(Plano, PerfilAtivo)
+Risk --> Planos: Devolve lista de RiskAlerts
+Planos -> Alarmes: agenda(Plano)
+Planos --> UI: Sucesso
+UI -> UI: Retorna à lista
+
+@enduml

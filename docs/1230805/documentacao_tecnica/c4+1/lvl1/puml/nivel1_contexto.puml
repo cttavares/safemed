@@ -1,0 +1,15 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+actor "Utente / Cuidador" as User
+
+component "SafeMed" as System
+component "APIs LLM (Groq / Gemini)" as LLM
+
+User --> System : "Gere perfis, define planos e interage com alarmes"
+System --> LLM : "Solicita revisão de plano farmacológico"
+LLM --> System : "Devolve relatório em Markdown"
+
+@enduml

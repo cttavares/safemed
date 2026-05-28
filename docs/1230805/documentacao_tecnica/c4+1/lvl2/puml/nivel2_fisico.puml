@@ -1,0 +1,20 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+node "Dispositivo Móvel Android/iOS" {
+    component "SafeMed App (Flutter)" as App
+    database "Armazenamento Local\n(SharedPreferences / SQLite)" as LocalDB
+}
+
+cloud "Nuvem (APIs Públicas)" {
+    component "API Groq (Llama 3.3)" as Groq
+    component "API Google Gemini" as Gemini
+}
+
+App -down-> LocalDB : "Lê/Escreve Perfis, Planos e Histórico"
+App -up-> Gemini : "HTTPS / JSON (Primário)"
+App -up-> Groq : "HTTPS / JSON (Secundário/Fallback)"
+
+@enduml
