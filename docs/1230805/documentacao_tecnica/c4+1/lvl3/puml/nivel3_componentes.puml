@@ -9,14 +9,21 @@ skinparam component {
 }
 
 package "Flutter UI" {
+    component "HomeScreen"
     component "PlanDetailScreen"
-    component "AlertsScreen"
     component "PlanFormScreen"
+    component "PlanListScreen"
+    component "AlertsScreen"
+    component "ProfileListScreen"
+    component "ProfileFormScreen"
+    component "ProfileSelectScreen"
+    component "AdministrationScreen"
+    component "MedicationHistoryScreen"
 }
 
-package "Services / BLoC" {
+package "Services / Engines" {
     component "LlmReviewService"
-    component "RiskEngine"
+    component "analyzeplan()\n(risk_engine.dart)"
 }
 
 package "Stores (State)" {
@@ -28,10 +35,11 @@ package "Stores (State)" {
 
 PlanDetailScreen --> LlmReviewService
 PlanDetailScreen --> PlanStore
-PlanDetailScreen --> RiskEngine
-AlertsScreen --> AlertStore
-AlertsScreen --> MedicationHistoryStore
+PlanDetailScreen --> [analyzeplan()\n(risk_engine.dart)]
+AlertScreen --> AlertStore
+AlertScreen --> MedicationHistoryStore
+AlertScreen --> PlanStore
+AlertScreen --> ProfileStore
 
 LlmReviewService --> ProfileStore
-RiskEngine --> ProfileStore
 @enduml

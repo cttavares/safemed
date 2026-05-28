@@ -59,6 +59,14 @@ package "Models" {
     +effectivenessRating: int?
     +notes: String
   }
+
+  class RiskAlert <<transient>> {
+    +severity: RiskSeverity
+    +category: String
+    +title: String
+    +detail: String
+    +involvedDrugs: List<String>
+  }
 }
 
 package "Services" {
@@ -83,17 +91,12 @@ package "Services" {
   }
 
   class AlertStore {
-    +dismissedAlarmIds: Set<int>
+    +dismissedIds: Set<int>
     +markAlarmDismissed(id: int): Future<void>
     +isAlarmDismissed(id: int): bool
   }
 
-  class RiskEngine {
-    +evaluatePlan(plan: PrescriptionPlan, profile: Profile): List<RiskAlert>
-    -checkAgeRestrictions(med: PlanMedication, age: int): String?
-    -checkPregnancyRisk(med: PlanMedication, isPregnant: bool): String?
-    -checkAllergies(med: PlanMedication, allergies: List<String>): String?
-  }
+  note "RiskEngine é implementado como\nfunção de topo:\nanalyzeplan(plan, profile)" as NoteRisk
 
   class LlmReviewService {
     +reviewPlan(profile: Profile, plan: PrescriptionPlan): Future<String>
@@ -105,14 +108,11 @@ package "Services" {
 package "Screens" {
   class AlertsScreen <<screen>> {
     +build(context: BuildContext): Widget
-    +onDismissed(alarmId: int): void
-    +checkLateIntake(scheduledTime: DateTime): void
   }
 
   class PlanDetailScreen <<screen>> {
     +planId: String
     +build(context: BuildContext): Widget
-    +showIntelligentReview(): void
   }
 
   class PlanFormScreen <<screen>> {
@@ -124,19 +124,19 @@ package "Screens" {
 
 PlanDetailScreen --> LlmReviewService
 PlanDetailScreen --> PlanStore
-PlanDetailScreen --> RiskEngine
 PlanDetailScreen --> ProfileStore
+PlanDetailScreen ..> RiskAlert : "obtém via analyzeplan()"
 
 AlertsScreen --> AlertStore
 AlertsScreen --> MedicationHistoryStore
-AlertsScreen --> PlanFormScreen : reprogramar atraso
+AlertsScreen --> PlanStore
+AlertsScreen --> ProfileStore
+AlertsScreen --> PlanFormScreen : "reprogramar dose atrasada"
 
 PlanFormScreen --> PlanStore
 
 LlmReviewService ..> Profile
 LlmReviewService ..> PrescriptionPlan
-RiskEngine ..> Profile
-RiskEngine ..> PrescriptionPlan
 
 ProfileStore "1" o-- "0..*" Profile
 PlanStore "1" o-- "0..*" PrescriptionPlan

@@ -44,29 +44,32 @@ package "Gestão Clínica e Segurança" {
     +id: String
     +profileId: String
     +planId: String?
+    +planName: String?
     +medicationName: String
     +dose: String
     +startDate: DateTime
     +endDate: DateTime?
+    +reasonForTaking: String
+    +reasonForStopping: String?
+    +effectivenessRating: int?
+    +notes: String
   }
 
   class RiskAlert {
-    +severity: String
-    +message: String
+    +severity: RiskSeverity
+    +category: String
+    +title: String
+    +detail: String
     +involvedDrugs: List<String>
   }
-  
-  class LlmReview {
-    +markdownContent: String
-    +generatedAt: DateTime
-    +providerUsed: String
-  }
 }
+
+note "RiskAlert é gerado pela função\nanalyzeplan() em risk_engine.dart,\nnão por um objeto persistente." as N1
 
 Profile "1" -- "0..*" PrescriptionPlan
 Profile "1" -- "0..*" MedicationHistory
 PrescriptionPlan "1" -- "1..*" PlanMedication
 PrescriptionPlan "1" -- "0..*" RiskAlert
-PrescriptionPlan "1" -- "0..1" LlmReview
+RiskAlert .. N1
 
 @enduml

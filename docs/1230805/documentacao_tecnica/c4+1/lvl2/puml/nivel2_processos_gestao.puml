@@ -3,16 +3,17 @@ skinparam backgroundColor white
 skinparam shadowlighting false
 skinparam defaultFontName "Arial"
 
-participant "PlanFormScreen" as UI
-participant "RiskEngine" as Risk
-participant "AlertStore" as Alarmes
+participant "PlanDetailScreen" as UI
+participant "analyzeplan()" as Risk
 participant "PlanStore" as Planos
+participant "LlmReviewService" as LLM
 
-UI -> Planos: Valida dados do plano
-Planos -> Risk: checkPlan(Plano, PerfilAtivo)
-Risk --> Planos: Devolve lista de RiskAlerts
-Planos -> Alarmes: agenda(Plano)
-Planos --> UI: Sucesso
-UI -> UI: Retorna à lista
+UI -> Planos: Carrega plano (planId)
+Planos --> UI: PrescriptionPlan
+UI -> Risk: analyzeplan(plan, profile)
+Risk --> UI: List<RiskAlert>
+UI -> UI: Exibe alertas ao utilizador
+UI -> LLM: reviewPlan(profile, plan) [se solicitado]
+LLM --> UI: Markdown com revisão
 
 @enduml
