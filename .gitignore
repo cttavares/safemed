@@ -88,6 +88,7 @@ build/web/
 
 # python
 __pycache__/
+.pytest_cache/
 *.pyc
 analyze_out.txt
 

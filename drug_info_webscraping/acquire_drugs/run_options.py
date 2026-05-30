@@ -21,9 +21,6 @@ try:
         import_table_from_json,
         OUTPUT_DIR,
     )
-    from .flutter_exporter_json_format import (
-        export_to_flutter
-    )
     from .sqlite_prepopulation_export_method import (
         export_sqlite_database
     )
@@ -47,9 +44,6 @@ except Exception:
         import_dcis_from_json,
         import_table_from_json,
         OUTPUT_DIR,
-    )
-    from flutter_exporter_json_format import (
-        export_to_flutter
     )
     from sqlite_prepopulation_export_method import (
         export_sqlite_database
@@ -122,7 +116,6 @@ async def protocol_menu():
         print(f"Passo 1. Adquirir DCIs do Infomed e exportar (dcis_infomed.json)")
         print(f"Passo 2. Adquirir tabela de medicamentos para todos os DCIs e exportar (medicamentos_infomed.json)")
         print(f"Passo 3. Adquirir PDFs Folheto Informativo e resumir com Gemini e exportar (informative_bill_per_dci.json)")
-        print(f"Passo 4. Exportar para Flutter (assets/medications_infarmed.json)")
         print(f"0. Voltar ao menu principal")
         choice = read_choice("\nEscolha uma opção: ", {"0", "1", "2", "3", "4"})
 
@@ -186,34 +179,6 @@ async def protocol_menu():
                 )
             except Exception as e:
                 print(f"  [ERRO] Exportação FI: {e}")
-
-        elif choice == "4":
-            print(f"\n[PASSO 4] A gerar assets/medications_infarmed.json para Flutter...")
-            try:
-                table_records = import_table_from_json(OUTPUT_DIR / "medicamentos_infomed.json")
-            except FileNotFoundError:
-                print("  [AVISO] Ficheiro medicamentos_infomed.json não encontrado. Executa o Passo 2 primeiro.")
-                continue
-            except Exception as e:
-                print(f"  [ERRO] ao carregar tabela: {e}")
-                continue
-
-            fi_records = []
-            fi_path = OUTPUT_DIR / "informative_bill_per_dci.json"
-            if fi_path.exists():
-                import json
-                with fi_path.open(encoding="utf-8") as f:
-                    data = json.load(f)
-                fi_records = data.get("records", [])
-                print(f"  -> {len(fi_records)} resumos Gemini carregados.")
-            else:
-                print("  [AVISO] informative_bill_per_dci.json não encontrado — exportação sem dados clínicos do Gemini.")
-
-            try:
-                count = export_to_flutter(table_records, fi_records)
-                print(f"  -> Flutter asset gerado com {count} medicamentos.")
-            except Exception as e:
-                print(f"  [ERRO] {e}")
 
         elif choice == "0":
             return

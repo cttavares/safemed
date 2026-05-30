@@ -1,0 +1,107 @@
+@startuml SafeMed Medication Explorer - Domain Model DDD
+
+top to bottom direction
+skinparam shadowing false
+hide methods
+show circle
+skinparam direction top to bottom
+
+title Domain Model - Operations & Execution Management (of Vessel Visits) 
+
+package InformativeBill {
+    class InformativeBill <<entity, root>>
+    
+    class DCI <<value>>
+
+    class MedName <<value>>
+    class PdfUrl <<value>>
+    class TherapeuticIndications <<value>>
+    class TherapeuticIndicationsKey <<value>>
+    class HowToStore <<value>>
+    class CriticalAdvices <<value>>
+    class MinimumAge <<value>>
+    class PregnancyRisk <<value>>
+    class PregnancyNote <<value>>
+    class BreastfeedingRisk <<value>>
+    class BreastfeedingNote <<value>>
+
+    class AdverseReactions <<value>>
+        class Frequent <<value>>
+        class Other <<value>>
+    AdverseReactions "1"-->"*" Frequent : has
+    AdverseReactions "1"-->"*" Other : has
+
+    InformativeBill "1"-->"1" DCI : has
+    InformativeBill "1"-->"1" MedName : has
+    InformativeBill "1"-->"1" PdfUrl : has
+    InformativeBill "1"-->"*" TherapeuticIndications : has
+    InformativeBill "1"-->"*" TherapeuticIndicationsKey : has
+    InformativeBill "1"-->"0..1" HowToStore : has
+    InformativeBill "1"-->"0..1" CriticalAdvices : has
+    InformativeBill "1"-->"0..1" MinimumAge : has
+    InformativeBill "1"-->"0..1" PregnancyRisk : has
+    InformativeBill "1"-->"0..1" PregnancyNote : has
+    InformativeBill "1"-->"0..1" BreastfeedingRisk : has
+    InformativeBill "1"-->"0..1" BreastfeedingNote : has
+
+    InformativeBill "1"-->"1" AdverseReactions : has
+}
+
+package DrugRegist {
+    class DrugRegist <<entity, root>>
+    
+    class nRegisto <<value>>
+    class DCI <<value>>
+    class MedName <<value>>
+    class Form <<value>>
+    class Dosage <<value>>
+    class Boxsize <<value>>
+    class Cnpem <<value>>
+    class PricePVP <<value>>
+    class PricePVPnotified <<value>>
+    class PriceUtente <<value>>
+    class PricePensionista <<value>>
+    class Commercialized <<value>>
+
+    enum IsGeneric <<boolean>> {
+        True
+        False
+    }
+
+    class InfoUrl <<value>>
+
+    DrugRegist "1"-->"1" nRegisto : has
+    DrugRegist "1"-->"1" DCI : has
+    DrugRegist "1"-->"1" MedName : has
+    DrugRegist "1"-->"1" Form : has
+    DrugRegist "1"-->"1" Dosage : has
+    DrugRegist "1"-->"1" Boxsize : has
+    DrugRegist "1"-->"1" Cnpem : has
+    DrugRegist "1"-->"0..1" PricePVP : has
+    DrugRegist "1"-->"0..1" PricePVPnotified : has
+    DrugRegist "1"-->"0..1" PriceUtente : has
+    DrugRegist "1"-->"0..1" PricePensionista : has
+    DrugRegist "1"-->"1" Commercialized : has
+    DrugRegist "1"-->"1" IsGeneric : has
+    DrugRegist "1"-->"1" InfoUrl : has
+}
+
+package "MedicationMatch" {
+  class MedicationMatch <<entity>>
+
+  class Name <<value>>
+  class Aliases <<value>>
+  class Reason <<value>>
+  class Source <<value>>
+  class EntryId <<value>>
+
+  MedicationMatch "1"-->"1" Name : has
+  MedicationMatch "1"-->"1..*" Aliases : has
+  MedicationMatch "1"-->"1" Reason : has
+  MedicationMatch "1"-->"1" Source : has
+  MedicationMatch "1"-->"0..1" EntryId : has
+}
+DrugRegist "1" --> "0..1" InformativeBill : resolved by DCI
+DrugRegist "1" <-- "0..*" MedicationMatch : matched by parameters set from user
+
+@enduml

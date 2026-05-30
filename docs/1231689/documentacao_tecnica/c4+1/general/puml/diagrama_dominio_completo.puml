@@ -1,0 +1,172 @@
+@startuml
+top to bottom direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "Gestão clínica" {
+  class Profile {
+    +id: String
+    +name: String
+    +age: int
+    +sex: BiologicalSex
+    +isPregnant: bool
+    +photoPath: String?
+    +renalDisease: bool
+    +hepaticDisease: bool
+    +diabetes: bool
+    +hypertension: bool
+    +asma: bool
+    +dopc: bool
+    +healthIssues: String
+    +allergies: List<String>
+    +medicalRestrictions: List<String>
+    +category: ProfileType
+    +alarmTone: String
+    +customAlarmUri: String?
+  }
+
+  class PrescriptionPlan {
+    +id: String
+    +profileId: String
+    +name: String
+    +startDate: DateTime
+    +endDate: DateTime?
+    +isActive: bool
+  }
+
+  class PlanMedication {
+    +id: String
+    +name: String
+    +dose: String
+    +times: List<String>
+    +notes: String
+  }
+
+  class MedicationHistory {
+    +id: String
+    +profileId: String
+    +planId: String?
+    +planName: String?
+    +medicationName: String
+    +dose: String
+    +startDate: DateTime
+    +endDate: DateTime?
+    +reasonForTaking: String
+    +reasonForStopping: String?
+    +effectivenessRating: int?
+    +notes: String
+  }
+
+  class RiskAlert {
+    +severity: RiskSeverity
+    +category: String
+    +title: String
+    +detail: String
+    +involvedDrugs: List<String>
+  }
+
+  class MedicationEntry {
+    +rawLine: String
+    +name: String
+    +brandName: String?
+    +strengthValue: double?
+    +strengthUnit: String?
+    +packQuantity: int?
+    +dosePerIntake: double?
+    +doseUnit: String?
+    +timesPerDay: int?
+    +interval: String?
+    +intakeNotes: String?
+    +notes: String?
+  }
+}
+
+package "Exploração de medicamentos" {
+  class MedicationMatch {
+    +name: String
+    +aliases: List<String>
+    +reason: String
+    +source: String
+    +entryId: String?
+  }
+
+  class DrugRegist {
+    +id: int
+    +nRegisto: int
+    +dci: String
+    +medName: String
+    +form: String
+    +dosage: String
+    +boxsize: String
+    +cnpem: int
+    +pricePVP: String?
+    +pricePVPnotified: String?
+    +priceUtente: String?
+    +pricePensionista: String?
+    +commercialized: String
+    +isGeneric: bool
+    +infoUrl: String
+  }
+
+  class AdverseReactions {
+    +frequent: List<String>
+    +other: List<String>
+  }
+
+  class InformativeBill {
+    +id: int
+    +dci: String
+    +medName: String
+    +pdfUrl: String
+    +therapeuticIndications: List<String>
+    +therapeuticIndicationsKey: List<String>
+    +adverseReactions: List<AdverseReactions>
+    +howToStore: String?
+    +criticalAdvices: String?
+    +minimumAge: int?
+    +pregnancyRisk: String?
+    +pregnancyNote: String?
+    +breastfeedingRisk: String?
+    +breastfeedingNote: String?
+  }
+}
+
+package "Catálogo educativo" {
+  class Medication {
+    +id: String
+    +cnp: String
+    +nomeComercial: String
+    +formaFarmaceutica: String
+    +substanciaAtiva: String
+    +dosagem: String
+    +riscoGravidez: PregnancyRiskCategory
+    +idadeMinima: int?
+    +sujeitoReceitaMedica: bool
+  }
+}
+
+Profile "1" -- "0..*" PrescriptionPlan
+Profile "1" -- "0..*" MedicationHistory
+Profile "1" -- "0..*" RiskAlert
+Profile "1" -- "0..*" MedicationEntry
+
+
+
+PrescriptionPlan "1" -- "1..*" PlanMedication
+PrescriptionPlan "1" -- "0..*" RiskAlert
+PlanMedication ..> MedicationEntry : é construído a partir de
+
+MedicationHistory ..> PrescriptionPlan
+MedicationHistory ..> PlanMedication
+
+MedicationEntry .right.> MedicationMatch
+MedicationMatch ..> DrugRegist
+DrugRegist "1" -- "0..1" InformativeBill
+InformativeBill "1" o-- "0..*" AdverseReactions
+InformativeBill --> DrugRegist : resolve por DCI
+
+MedicationMatch ..> Medication : catálogo educativo
+Medication --> MedicationMatch : sugestões por texto/sintoma
+
+@enduml

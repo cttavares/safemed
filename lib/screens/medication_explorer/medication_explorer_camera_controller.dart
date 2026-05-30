@@ -9,12 +9,15 @@ import 'package:flutter/services.dart';
 import '../scanner/flutter_vision_isolate.dart';
 
 class MedicationExplorerCameraController extends ChangeNotifier {
+  final String TFLITE_MODEL_NAME = 'med_recog_best_float16.tflite';
+  late final String TFLITE_MODEL_ASSET_PATH = 'assets/yolo11s/tflite/$TFLITE_MODEL_NAME';
+
   MedicationExplorerCameraController({
     required void Function(List<String> tags) onVisionTagsChanged,
   }) : _onVisionTagsChanged = onVisionTagsChanged {
     _visionTempDir = Directory.systemTemp.createTempSync('safemed_yolo');
     _visionModelFile = File(
-      '${_visionTempDir.path}/med_recog_best_int8.tflite',
+      '${_visionTempDir.path}/$TFLITE_MODEL_NAME',
     );
     _visionLabelsFile = File('${_visionTempDir.path}/labels.txt');
   }
@@ -77,7 +80,7 @@ class MedicationExplorerCameraController extends ChangeNotifier {
   Future<void> _prepareVisionAssets() async {
     try {
       final modelBytes = await rootBundle.load(
-        'assets/yolo11s/tflite/med_recog_best_int8.tflite',
+        TFLITE_MODEL_ASSET_PATH,
       );
       final labels = await rootBundle.loadString(
         'assets/yolo11s/tflite/labels.txt',

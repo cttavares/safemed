@@ -94,44 +94,30 @@ class MedicationExplorerService {
   }
 
   List<MedicationMatch> searchBarcode(String barcode) {
-    final normalized = _normalize(barcode);
+    final normalized = _digitsOnly(barcode);
     if (normalized.isEmpty) return const [];
+
+    final barcodeNumber = int.tryParse(normalized);
+    if (barcodeNumber == null) return const [];
 
     final matches = <MedicationMatch>[];
 
     if (drugRegistService.isInitialized) {
       for (final entry in drugRegistService.all) {
-        if (_normalize(entry.cnpem.toString()) != normalized &&
-            _normalize(entry.medName) != normalized &&
-            _normalize(entry.dci) != normalized) {
-          continue;
-        }
+        if (entry.nRegisto != barcodeNumber) continue;
 
         matches.add(
           MedicationMatch(
             name: entry.medName,
-            aliases: [entry.dci, entry.form, entry.dosage],
-            reason: 'Matched by SQLite registry and CNPem lookup.',
+            aliases: [
+              entry.dci,
+              entry.form,
+              entry.dosage,
+              entry.nRegisto.toString(),
+            ],
+            reason: 'Matched by Infarmed nRegisto lookup.',
             source: 'barcode',
             entryId: entry.id.toString(),
-          ),
-        );
-      }
-    }
-
-    final mapped = _barcodeMap[normalized];
-    if (mapped != null) {
-      for (final medName in mapped) {
-        final record = _records.firstWhere(
-          (r) => r.name == medName,
-          orElse: () => _MedicationRecord(medName, const []),
-        );
-        matches.add(
-          MedicationMatch(
-            name: record.name,
-            aliases: record.aliases,
-            reason: 'Matched by barcode.',
-            source: 'barcode',
           ),
         );
       }
@@ -246,4 +232,4 @@ String _normalize(String input) {
   return text.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
-const Map<String, List<String>> _barcodeMap = {};
+String _digitsOnly(String input) => input.replaceAll(RegExp(r'\D'), '');
