@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
 import 'package:safemed/models/prescription_plan.dart';
 import 'package:safemed/models/profile.dart';
@@ -9,7 +9,7 @@ import 'package:safemed/services/plan_store.dart';
 import 'package:safemed/services/profile_store.dart';
 import 'package:safemed/services/risk_engine.dart';
 import 'package:safemed/services/llm_review_service.dart';
-import 'package:safemed/screens/api_key_dialog.dart';
+
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:safemed/utils/plan_schedule.dart';
 
@@ -169,25 +169,35 @@ class PlanDetailScreen extends StatelessWidget {
     PrescriptionPlan plan,
     Profile profile,
   ) async {
-    // Check for API key
-    String? apiKey = await LlmReviewService.getSavedApiKey();
-    if (apiKey == null || apiKey.isEmpty) {
-      if (!context.mounted) return;
-      final saved = await ApiKeyDialog.show(context);
-      if (!saved) return;
-      apiKey = await LlmReviewService.getSavedApiKey();
+    // Guard: nothing to review yet
+    if (plan.medications.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Adicione pelo menos um medicamento antes de pedir revisão.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
     }
-    if (apiKey == null || apiKey.isEmpty) return;
 
     if (!context.mounted) return;
-    showModalBottomSheet(
+
+    showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => _AIReviewSheet(
-        plan: plan,
-        profile: profile,
-        apiKey: apiKey!,
+      backgroundColor: Colors.transparent,
+      builder: (context) => DraggableScrollableSheet(
+        initialChildSize: 0.75,
+        minChildSize: 0.4,
+        maxChildSize: 0.95,
+        expand: false,
+        builder: (context, scrollController) => _AIReviewSheet(
+          plan: plan,
+          profile: profile,
+          scrollController: scrollController,
+        ),
       ),
     );
   }
@@ -229,12 +239,12 @@ class PlanDetailScreen extends StatelessWidget {
 class _AIReviewSheet extends StatefulWidget {
   final PrescriptionPlan plan;
   final Profile profile;
-  final String apiKey;
+  final ScrollController scrollController;
 
   const _AIReviewSheet({
     required this.plan,
     required this.profile,
-    required this.apiKey,
+    required this.scrollController,
   });
 
   @override
@@ -247,17 +257,19 @@ class _AIReviewSheetState extends State<_AIReviewSheet> {
   @override
   void initState() {
     super.initState();
+    _startReview();
+  }
+
+  void _startReview() {
     _reviewFuture = LlmReviewService.reviewPlan(
       widget.profile,
       widget.plan,
-      widget.apiKey,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
@@ -265,23 +277,40 @@ class _AIReviewSheetState extends State<_AIReviewSheet> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const Icon(Icons.auto_awesome, color: Colors.deepPurple),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Revisão Inteligente',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
+          // ── Drag handle ──────────────────────────────────────────────
+          Center(
+            child: Container(
+              margin: const EdgeInsets.only(top: 10, bottom: 4),
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
               ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
+            ),
           ),
-          const Divider(),
+          // ── Header ───────────────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+            child: Row(
+              children: [
+                const Icon(Icons.auto_awesome, color: Colors.deepPurple),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Revisão Inteligente',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          // ── Body ─────────────────────────────────────────────────────
           Expanded(
             child: FutureBuilder<String>(
               future: _reviewFuture,
@@ -293,34 +322,62 @@ class _AIReviewSheetState extends State<_AIReviewSheet> {
                       children: [
                         CircularProgressIndicator(color: Colors.deepPurple),
                         SizedBox(height: 16),
-                        Text('A analisar o plano de medicação...'),
+                        Text('A analisar o plano de medicação…'),
                       ],
                     ),
                   );
-                } else if (snapshot.hasError) {
+                }
+
+                if (snapshot.hasError) {
                   return Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Text(
-                        'Erro ao analisar o plano:\n${snapshot.error}',
-                        style: const TextStyle(color: Colors.red),
-                        textAlign: TextAlign.center,
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.error_outline,
+                              color: Colors.red, size: 48),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Erro ao analisar o plano:\n${snapshot.error}',
+                            style: const TextStyle(color: Colors.red),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 20),
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Colors.deepPurple,
+                            ),
+                            onPressed: () =>
+                                setState(() => _startReview()),
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Tentar novamente'),
+                          ),
+                        ],
                       ),
                     ),
                   );
-                } else if (snapshot.hasData) {
+                }
+
+                if (snapshot.hasData) {
                   return Markdown(
+                    controller: widget.scrollController,
                     data: snapshot.data!,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                     styleSheet: MarkdownStyleSheet(
-                      h1: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.deepPurple),
-                      h2: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      h3: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                      h1: const TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.deepPurple),
+                      h2: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.bold),
+                      h3: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w600),
                     ),
                   );
-                } else {
-                  return const SizedBox();
                 }
+
+                return const SizedBox();
               },
             ),
           ),
@@ -474,13 +531,13 @@ class _AlertCardState extends State<_AlertCard> {
   Widget build(BuildContext context) {
     final a = widget.alert;
     final color = _severityColor(a.severity);
-    final bg = color.withOpacity(0.07);
+    final bg = color.withValues(alpha: 0.07);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: color.withOpacity(0.4)),
+        side: BorderSide(color: color.withValues(alpha: 0.4)),
       ),
       color: bg,
       child: InkWell(
@@ -561,9 +618,9 @@ class _SeverityBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
+        color: color.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withOpacity(0.5)),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
       ),
       child: Text(
         severity.label,

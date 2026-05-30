@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+skinparam component {
+    BackgroundColor #f1f1f1
+    BorderColor black
+}
+
+package "Flutter UI" {
+    component "HomeScreen"
+    component "PlanDetailScreen"
+    component "PlanFormScreen"
+    component "PlanListScreen"
+    component "AlertsScreen"
+    component "ProfileListScreen"
+    component "ProfileFormScreen"
+    component "ProfileSelectScreen"
+    component "AdministrationScreen"
+    component "MedicationHistoryScreen"
+}
+
+package "Services / Engines" {
+    component "LlmReviewService"
+    component "analyzeplan()\n(risk_engine.dart)"
+}
+
+package "Stores (State)" {
+    component "ProfileStore"
+    component "PlanStore"
+    component "AlertStore"
+    component "MedicationHistoryStore"
+}
+
+PlanDetailScreen --> LlmReviewService
+PlanDetailScreen --> PlanStore
+PlanDetailScreen --> [analyzeplan()\n(risk_engine.dart)]
+AlertScreen --> AlertStore
+AlertScreen --> MedicationHistoryStore
+AlertScreen --> PlanStore
+AlertScreen --> ProfileStore
+
+LlmReviewService --> ProfileStore
+@enduml

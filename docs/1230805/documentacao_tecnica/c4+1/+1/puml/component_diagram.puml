@@ -1,0 +1,85 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+package "SafeMed App (Gestão Clínica)" {
+  component "HomeScreen" as HomeScreen
+  component "ProfileSelectScreen" as ProfileSelectScreen
+  component "ProfileListScreen" as ProfileListScreen
+  component "ProfileFormScreen" as ProfileFormScreen
+  component "PlanListScreen" as PlanListScreen
+  component "PlanDetailScreen" as PlanDetailScreen
+  component "PlanFormScreen" as PlanFormScreen
+  component "AlertsScreen" as AlertsScreen
+  component "AdministrationScreen" as AdministrationScreen
+  component "MedicationHistoryScreen" as HistoryScreen
+  component "SettingsScreen" as SettingsScreen
+}
+
+package "Core & Services" {
+  component "analyzeplan()\n(risk_engine.dart)" as RiskEngine
+  component "LlmReviewService" as LlmReviewService
+  component "HttpClient (dart:io)" as HttpClient
+}
+
+package "State / Stores" {
+  component "ProfileStore" as ProfileStore
+  component "PlanStore" as PlanStore
+  component "AlertStore" as AlertStore
+  component "MedicationHistoryStore" as MedicationHistoryStore
+}
+
+package "External APIs" {
+  component "Gemini API" as Gemini <<external>>
+  component "Groq API" as Groq <<external>>
+}
+
+package "Storage" {
+  component "SharedPreferences" as SharedPrefs <<database>>
+}
+
+' Navigation from HomeScreen
+HomeScreen --> ProfileSelectScreen
+HomeScreen --> ProfileListScreen
+HomeScreen --> AlertsScreen
+HomeScreen --> AdministrationScreen
+HomeScreen --> SettingsScreen
+
+' Navigation flow for creating plans
+ProfileSelectScreen --> PlanListScreen
+PlanListScreen --> PlanDetailScreen
+PlanListScreen --> PlanFormScreen
+PlanDetailScreen --> PlanFormScreen
+
+' Navigation from Alerts (late-dose rescheduling)
+AlertScreen --> PlanFormScreen : reprogramar atraso
+
+' Profile management
+ProfileListScreen --> ProfileFormScreen
+ProfileFormScreen --> ProfileStore
+
+' Plan management
+PlanFormScreen --> PlanStore
+PlanDetailScreen --> PlanStore
+PlanDetailScreen --> RiskEngine
+PlanDetailScreen --> LlmReviewService
+
+' Alerts & History
+AlertsScreen --> AlertStore
+AlertsScreen --> MedicationHistoryStore
+AlertsScreen --> PlanStore
+AlertsScreen --> ProfileStore
+
+' LLM
+LlmReviewService --> HttpClient
+HttpClient --> Gemini
+HttpClient --> Groq
+
+' Persistence
+ProfileStore --> SharedPrefs
+PlanStore --> SharedPrefs
+AlertStore --> SharedPrefs
+MedicationHistoryStore --> SharedPrefs
+
+@enduml

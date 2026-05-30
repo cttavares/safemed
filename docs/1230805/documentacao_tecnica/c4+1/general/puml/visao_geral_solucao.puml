@@ -1,0 +1,30 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+actor "Utente / Cuidador" as User
+
+node "SafeMed App" {
+  package "Componente Gestão Clínica" {
+     [Perfis e Planos]
+     [Alarmes e Histórico]
+     [Risk Engine]
+     [LLM Review]
+  }
+}
+
+cloud "Provedores IA" {
+  [Gemini API (Primário)]
+  [Groq API (Fallback)]
+}
+
+User --> [Perfis e Planos] : "Define"
+[Perfis e Planos] --> [Risk Engine] : "Valida"
+[Perfis e Planos] --> [Alarmes e Histórico] : "Gera"
+[Perfis e Planos] --> [LLM Review] : "Analisa"
+
+[LLM Review] --> [Gemini API (Primário)]
+[LLM Review] --> [Groq API (Fallback)] : "Se falhar quota"
+
+@enduml

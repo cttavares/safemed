@@ -10,11 +10,17 @@ class PlanFormScreen extends StatefulWidget {
   final List<String>? initialMedications;
   final String? profileId;
 
+  /// When set, the form will automatically open the medication editor
+  /// for this medication ID after the screen is built (used by the late-dismiss
+  /// flow in [AlertsScreen] to jump straight to the relevant schedule).
+  final String? focusMedicationId;
+
   const PlanFormScreen({
     super.key,
     this.plan,
     this.initialMedications,
     this.profileId,
+    this.focusMedicationId,
   });
 
   @override
@@ -62,6 +68,18 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
             )
             .toList();
       }
+    }
+
+    // If a specific medication should be focused (e.g. from late-dismiss flow),
+    // open its editor automatically after the first frame.
+    final focusId = widget.focusMedicationId;
+    if (focusId != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _medications.where((m) => m.id == focusId).firstOrNull;
+        if (target != null && mounted) {
+          _editMedication(target);
+        }
+      });
     }
   }
 

@@ -1,0 +1,32 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+
+actor "Utente / Cuidador" as User
+
+rectangle "SafeMed (Gestão Clínica)" {
+  usecase "Criar e gerir Perfis" as UC1
+  usecase "Criar Planos de Medicação" as UC2
+  usecase "Confirmar tomas (Adesão)" as UC3
+  usecase "Visualizar Histórico" as UC4
+  usecase "Consultar Alertas de Risco Local" as UC5
+  usecase "Solicitar Revisão Inteligente (LLM)" as UC6
+  usecase "Reprogramar dose atrasada" as UC7
+}
+
+rectangle "Modelos de Linguagem Externa" {
+  usecase "Processar revisão de prescrição" as UC8
+}
+
+User --> UC1
+User --> UC2
+User --> UC3
+User --> UC4
+User --> UC5
+User --> UC6
+User --> UC7
+
+UC6 --> UC8 : "Envia dados clínicos anonimizados"
+
+@enduml

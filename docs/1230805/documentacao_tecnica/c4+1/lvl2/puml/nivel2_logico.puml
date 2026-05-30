@@ -1,0 +1,36 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowlighting false
+skinparam defaultFontName "Arial"
+
+skinparam component {
+    BackgroundColor #f1f1f1
+    BorderColor black
+    ArrowColor black
+}
+skinparam database {
+    BackgroundColor white
+    BorderColor black
+}
+
+() "Utente / Cuidador" as Ator
+component "«external»\nAPIs de LLM (Groq/Gemini)" as LLM_API
+
+rectangle "«system»\nSafeMed (aplicação móvel)" as SafeMed_System {
+    frame "Módulo de Gestão Clínica" {
+        database "Armazenamento Local" as DB_Local
+        component "Flutter UI (Screens & Forms)" as UI
+        component "Risk Engine (Motor Local)" as Risk
+        component "Gestor de Estado (Stores)" as Stores
+        component "LLM Service (Fallback Adapter)" as LLM_Service
+    }
+}
+
+Ator -right-> UI : "Gere dados"
+UI --> Stores : "Atualiza estado"
+Stores --> DB_Local : "Persiste"
+UI --> Risk : "Valida plano vs perfil"
+UI --> LLM_Service : "Pede 2ª opinião"
+LLM_Service --> LLM_API : "HTTPS (UTF-8)"
+
+@enduml
