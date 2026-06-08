@@ -34,6 +34,7 @@ package "Gestão Clínica e Segurança" {
   class PlanMedication {
     +id: String
     +name: String
+    +substanciaAtiva: String?
     +dose: String
     +times: List<String>
     +intervalHours: int?
@@ -49,10 +50,6 @@ package "Gestão Clínica e Segurança" {
     +dose: String
     +startDate: DateTime
     +endDate: DateTime?
-    +reasonForTaking: String
-    +reasonForStopping: String?
-    +effectivenessRating: int?
-    +notes: String
   }
 
   class RiskAlert {

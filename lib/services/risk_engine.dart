@@ -1,3 +1,5 @@
+import 'package:safemed/data/medications_database.dart';
+import 'package:safemed/models/medication.dart';
 import 'package:safemed/models/prescription_plan.dart';
 import 'package:safemed/models/profile.dart';
 
@@ -69,11 +71,21 @@ List<RiskResult> analyzePrescription(
 List<RiskAlert> analyzeplan(PrescriptionPlan plan, Profile profile) {
   final alerts = <RiskAlert>[];
   final meds = plan.medications;
-  final names = meds.map((m) => m.name.toLowerCase().trim()).toList();
+
+  // Build a combined lookup string for each medication: commercial name +
+  // active substance (substanciaAtiva). This is necessary because medications
+  // are stored by brand name (e.g. "Brufen 400mg") but the risk rules use
+  // generic/substance keywords (e.g. "ibuprofen").
+  String _lookup(PlanMedication m) {
+    final substance = m.substanciaAtiva?.toLowerCase().trim() ?? '';
+    return '${m.name.toLowerCase()} $substance'.trim();
+  }
+
+  final names = meds.map(_lookup).toList();
 
   // ── 1. Profile-condition checks ──────────────────────────────────────────
   for (final med in meds) {
-    final n = med.name.toLowerCase();
+    final n = _lookup(med);
 
     // Renal disease
     if (profile.renalDisease) {
@@ -190,7 +202,7 @@ List<RiskAlert> analyzeplan(PrescriptionPlan plan, Profile profile) {
   // ── 2. Pregnancy checks ──────────────────────────────────────────────────
   if (profile.sex == BiologicalSex.female && profile.isPregnant) {
     for (final med in meds) {
-      final n = med.name.toLowerCase();
+      final n = _lookup(med);
       if (_matchesAny(n, ['warfarin', 'acenocoumarol'])) {
         alerts.add(RiskAlert(
           severity: RiskSeverity.critical,
@@ -245,7 +257,7 @@ List<RiskAlert> analyzeplan(PrescriptionPlan plan, Profile profile) {
   // ── 3. Age checks ────────────────────────────────────────────────────────
   if (profile.age < 18) {
     for (final med in meds) {
-      final n = med.name.toLowerCase();
+      final n = _lookup(med);
       if (_matchesAny(n, ['aspirin', 'acetylsalicylic'])) {
         alerts.add(RiskAlert(
           severity: RiskSeverity.critical,
@@ -279,7 +291,7 @@ List<RiskAlert> analyzeplan(PrescriptionPlan plan, Profile profile) {
 
   if (profile.age >= 65) {
     for (final med in meds) {
-      final n = med.name.toLowerCase();
+      final n = _lookup(med);
       if (_matchesAny(n, ['benzodiazepine', 'diazepam', 'lorazepam',
                            'alprazolam', 'clonazepam', 'temazepam',
                            'nitrazepam', 'zolpidem', 'zopiclone'])) {
@@ -317,7 +329,7 @@ List<RiskAlert> analyzeplan(PrescriptionPlan plan, Profile profile) {
   for (final allergy in profile.allergies) {
     final a = allergy.toLowerCase().trim();
     for (final med in meds) {
-      final n = med.name.toLowerCase();
+      final n = _lookup(med);
       // Direct name match
       if (n.contains(a) || a.contains(n)) {
         alerts.add(RiskAlert(
@@ -489,6 +501,66 @@ List<RiskAlert> analyzeplan(PrescriptionPlan plan, Profile profile) {
         involvedDrugs: [drugA, drugB],
       ));
     }
+  } // end interaction for-loop
+
+  // ── 6. Database-driven DDI check ─────────────────────────────────────────
+  // The hardcoded rules above cover well-known DDIs, but the medication database
+  // also declares interactions via `interacoesComSubstancias`. This section
+  // catches any pair not already covered (e.g. ibuprofen + aspirin).
+  {
+    // Build a lookup: normalised substance key → DB Medication
+    final substMap = <String, Medication>{};
+    for (final db in medicamentosBaseDados) {
+      substMap[_normalizeSubstId(db.substanciaAtiva)] = db;
+      substMap[db.nomeComercial.toLowerCase().trim()] = db;
+    }
+
+    // Find the DB entry for a plan medication (by substanciaAtiva or brand name)
+    Medication? findDb(PlanMedication m) {
+      if (m.substanciaAtiva != null) {
+        final k = _normalizeSubstId(m.substanciaAtiva!);
+        if (substMap.containsKey(k)) return substMap[k];
+      }
+      return substMap[m.name.toLowerCase().trim()];
+    }
+
+    final flagged = <String>{}; // deduplicate A+B and B+A
+
+    for (int i = 0; i < meds.length; i++) {
+      final medA = meds[i];
+      final dbA = findDb(medA);
+      if (dbA == null || dbA.interacoesComSubstancias.isEmpty) continue;
+
+      for (int j = 0; j < meds.length; j++) {
+        if (i == j) continue;
+        final medB = meds[j];
+        final dbB = findDb(medB);
+        if (dbB == null) continue;
+
+        final bNorm = _normalizeSubstId(dbB.substanciaAtiva);
+
+        // Check if A's interaction list mentions B's substance
+        final interacts = dbA.interacoesComSubstancias.any(
+          (id) => bNorm == id || bNorm.contains(id) || id.contains(bNorm),
+        );
+        if (!interacts) continue;
+
+        // Canonical pair key so A+B and B+A produce the same string
+        final pair = ([medA.name, medB.name]..sort()).join(' + ');
+        if (!flagged.add(pair)) continue; // already emitted
+
+        alerts.add(RiskAlert(
+          severity: RiskSeverity.moderate,
+          category: 'Interaction',
+          title: '${medA.name} + ${medB.name} — Drug interaction',
+          detail:
+              '${dbA.substanciaAtiva} may interact with ${dbB.substanciaAtiva}. '
+              'This combination can increase the risk of side effects. '
+              'Consult your doctor or pharmacist.',
+          involvedDrugs: [medA.name, medB.name],
+        ));
+      }
+    }
   }
 
   // ── Sort: critical → high → moderate → info ──────────────────────────────
@@ -503,6 +575,22 @@ List<RiskAlert> analyzeplan(PrescriptionPlan plan, Profile profile) {
 
 bool _matchesAny(String name, List<String> keywords) =>
     keywords.any((k) => name.contains(k.toLowerCase()));
+
+/// Normalises a Portuguese substance name to a SubstanceId-like string so it
+/// can be compared against the `interacoesComSubstancias` lists.
+/// Example: 'Ácido Acetilsalicílico' → 'acido_acetilsalicilico'
+String _normalizeSubstId(String s) => s
+    .toLowerCase()
+    .replaceAll('á', 'a').replaceAll('à', 'a').replaceAll('ã', 'a').replaceAll('â', 'a')
+    .replaceAll('é', 'e').replaceAll('ê', 'e').replaceAll('è', 'e')
+    .replaceAll('í', 'i').replaceAll('ï', 'i')
+    .replaceAll('ó', 'o').replaceAll('õ', 'o').replaceAll('ô', 'o')
+    .replaceAll('ú', 'u').replaceAll('ü', 'u')
+    .replaceAll('ç', 'c')
+    .replaceAll(' + ', '_')
+    .replaceAll(' ', '_')
+    .replaceAll('-', '_')
+    .trim();
 
 class _Interaction {
   final List<String> a;

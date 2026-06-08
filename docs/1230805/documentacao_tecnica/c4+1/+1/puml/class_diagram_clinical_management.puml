@@ -38,6 +38,7 @@ package "Models" {
   class PlanMedication {
     +id: String
     +name: String
+    +substanciaAtiva: String?
     +dose: String
     +times: List<String>
     +notes: String
@@ -54,10 +55,6 @@ package "Models" {
     +dose: String
     +startDate: DateTime
     +endDate: DateTime?
-    +reasonForTaking: String
-    +reasonForStopping: String?
-    +effectivenessRating: int?
-    +notes: String
   }
 
   class RiskAlert <<transient>> {
@@ -120,12 +117,19 @@ package "Screens" {
     +focusMedicationId: String?
     +build(context: BuildContext): Widget
   }
+
+  class PlanListScreen <<screen>> {
+    +build(context: BuildContext): Widget
+  }
 }
 
 PlanDetailScreen --> LlmReviewService
 PlanDetailScreen --> PlanStore
 PlanDetailScreen --> ProfileStore
 PlanDetailScreen ..> RiskAlert : "obtém via analyzeplan()"
+
+PlanListScreen --> PlanStore
+PlanListScreen ..> RiskAlert : "obtém via analyzeplan()"
 
 AlertsScreen --> AlertStore
 AlertsScreen --> MedicationHistoryStore
@@ -134,6 +138,7 @@ AlertsScreen --> ProfileStore
 AlertsScreen --> PlanFormScreen : "reprogramar dose atrasada"
 
 PlanFormScreen --> PlanStore
+PlanFormScreen ..> RiskAlert : "obtém via analyzeplan()"
 
 LlmReviewService ..> Profile
 LlmReviewService ..> PrescriptionPlan

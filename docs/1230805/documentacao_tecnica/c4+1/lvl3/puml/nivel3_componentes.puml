@@ -36,6 +36,8 @@ package "Stores (State)" {
 PlanDetailScreen --> LlmReviewService
 PlanDetailScreen --> PlanStore
 PlanDetailScreen --> [analyzeplan()\n(risk_engine.dart)]
+PlanFormScreen --> [analyzeplan()\n(risk_engine.dart)]
+PlanListScreen --> [analyzeplan()\n(risk_engine.dart)]
 AlertScreen --> AlertStore
 AlertScreen --> MedicationHistoryStore
 AlertScreen --> PlanStore

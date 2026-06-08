@@ -80,6 +80,12 @@ class PlanMedication {
   final int? intervalHours;
   final DateTime? firstDoseAt;
 
+  /// The active substance (substanciaAtiva) from the medications database.
+  /// Used by the risk engine to match against generic/substance keywords,
+  /// since [name] stores the commercial brand name (e.g. "Brufen 400mg"
+  /// instead of "ibuprofen").
+  final String? substanciaAtiva;
+
   const PlanMedication({
     required this.id,
     required this.name,
@@ -88,6 +94,7 @@ class PlanMedication {
     required this.notes,
     this.intervalHours,
     this.firstDoseAt,
+    this.substanciaAtiva,
   });
 
   PlanMedication copyWith({
@@ -97,6 +104,7 @@ class PlanMedication {
     String? notes,
     Object? intervalHours = _sentinel,
     Object? firstDoseAt = _sentinel,
+    Object? substanciaAtiva = _sentinel,
   }) {
     return PlanMedication(
       id: id,
@@ -110,6 +118,9 @@ class PlanMedication {
       firstDoseAt: firstDoseAt == _sentinel
           ? this.firstDoseAt
           : firstDoseAt as DateTime?,
+      substanciaAtiva: substanciaAtiva == _sentinel
+          ? this.substanciaAtiva
+          : substanciaAtiva as String?,
     );
   }
 
@@ -126,6 +137,7 @@ class PlanMedication {
       firstDoseAt: json['firstDoseAt'] == null
           ? null
           : DateTime.tryParse(json['firstDoseAt'].toString()),
+      substanciaAtiva: json['substanciaAtiva']?.toString(),
     );
   }
 
@@ -138,6 +150,7 @@ class PlanMedication {
       'notes': notes,
       if (intervalHours != null) 'intervalHours': intervalHours,
       if (firstDoseAt != null) 'firstDoseAt': firstDoseAt!.toIso8601String(),
+      if (substanciaAtiva != null) 'substanciaAtiva': substanciaAtiva,
     };
   }
 }

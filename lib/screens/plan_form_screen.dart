@@ -4,6 +4,7 @@ import 'package:safemed/models/profile.dart';
 import 'package:safemed/screens/medication_picker_dialog.dart';
 import 'package:safemed/services/plan_store.dart';
 import 'package:safemed/services/profile_store.dart';
+import 'package:safemed/services/risk_engine.dart';
 
 class PlanFormScreen extends StatefulWidget {
   final PrescriptionPlan? plan;
@@ -224,6 +225,15 @@ class _PlanFormScreenState extends State<PlanFormScreen> {
                     ),
                   ),
                 ),
+              // ── Live risk preview ─────────────────────────────────────────
+              if (_medications.isNotEmpty && _profileId != null) ...[
+                const SizedBox(height: 16),
+                _RiskPreviewSection(
+                  medications: _medications,
+                  profileId: _profileId!,
+                  profileStore: _profileStore,
+                ),
+              ],
               const SizedBox(height: 24),
               FilledButton(
                 onPressed: profiles.isEmpty ? null : _savePlan,
@@ -806,3 +816,128 @@ String _formatDate(DateTime date) {
   final d = date.day.toString().padLeft(2, '0');
   return '$y-$m-$d';
 }
+
+// ── Live risk preview widget ──────────────────────────────────────────────────
+
+class _RiskPreviewSection extends StatelessWidget {
+  final List<PlanMedication> medications;
+  final String profileId;
+  final ProfileStore profileStore;
+
+  const _RiskPreviewSection({
+    required this.medications,
+    required this.profileId,
+    required this.profileStore,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = profileStore.getById(profileId);
+    if (profile == null) return const SizedBox.shrink();
+
+    // Build a temporary plan just to run the risk engine against.
+    final tempPlan = PrescriptionPlan(
+      id: '__preview__',
+      profileId: profileId,
+      name: '',
+      startDate: DateTime.now(),
+      isActive: true,
+      medications: medications,
+    );
+
+    final alerts = analyzeplan(tempPlan, profile);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Icon(
+              alerts.isEmpty ? Icons.check_circle_outline : Icons.warning_amber_rounded,
+              size: 18,
+              color: alerts.isEmpty ? Colors.green : _previewSeverityColor(alerts.first.severity),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              alerts.isEmpty
+                  ? 'No safety alerts'
+                  : 'Safety alerts (${alerts.length})',
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: alerts.isEmpty
+                    ? Colors.green.shade700
+                    : _previewSeverityColor(alerts.first.severity),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        if (alerts.isEmpty)
+          Text(
+            'No known interactions or contraindications for this combination.',
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+          ),
+        for (final alert in alerts)
+          _PreviewAlertTile(alert: alert),
+      ],
+    );
+  }
+}
+
+class _PreviewAlertTile extends StatelessWidget {
+  final RiskAlert alert;
+  const _PreviewAlertTile({required this.alert});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = _previewSeverityColor(alert.severity);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            margin: const EdgeInsets.only(top: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(4),
+              border: Border.all(color: color.withValues(alpha: 0.5)),
+            ),
+            child: Text(
+              alert.severity.label,
+              style: TextStyle(
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              alert.title,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Color _previewSeverityColor(RiskSeverity s) {
+  switch (s) {
+    case RiskSeverity.critical: return const Color(0xFFB71C1C);
+    case RiskSeverity.high:     return const Color(0xFFE65100);
+    case RiskSeverity.moderate: return const Color(0xFFF57F17);
+    case RiskSeverity.info:     return const Color(0xFF1565C0);
+  }
+}
+

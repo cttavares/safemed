@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:safemed/data/medications_database.dart';
 import 'package:safemed/services/medication_alarm_scheduler.dart';
 import 'package:safemed/models/prescription_plan.dart';
 import 'package:safemed/services/medication_history_store.dart';
@@ -35,6 +36,36 @@ class PlanStore extends ChangeNotifier {
             PrescriptionPlan.fromJson,
           ),
         );
+
+      // ── Migration: back-fill substanciaAtiva for plans saved before the fix.
+      // Matches each medication's commercial name against the bundled database
+      // and fills the active substance if it is missing.
+      final needsMigration = _plans.any(
+        (plan) => plan.medications.any((m) => m.substanciaAtiva == null),
+      );
+      if (needsMigration) {
+        // Build a lookup map: nomeComercial (lower-case) → substanciaAtiva
+        final dbLookup = <String, String>{
+          for (final med in medicamentosBaseDados)
+            med.nomeComercial.toLowerCase().trim(): med.substanciaAtiva,
+        };
+        final migrated = _plans.map((plan) {
+          final updatedMeds = plan.medications.map((m) {
+            if (m.substanciaAtiva != null) return m;
+            final substance = dbLookup[m.name.toLowerCase().trim()];
+            return substance != null
+                ? m.copyWith(substanciaAtiva: substance)
+                : m;
+          }).toList();
+          return plan.copyWith(medications: updatedMeds);
+        }).toList();
+        _plans
+          ..clear()
+          ..addAll(migrated);
+        // Persist the migrated data so this only runs once.
+        await _persist();
+      }
+
       notifyListeners();
     } catch (_) {
       _plans.clear();

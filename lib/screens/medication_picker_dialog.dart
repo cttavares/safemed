@@ -436,6 +436,7 @@ class _DosageAndTimesDialogState extends State<_DosageAndTimesDialog> {
       notes: _notesController.text,
       intervalHours: _useInterval ? _parsedInterval : null,
       firstDoseAt: _useInterval ? _firstDoseAt : null,
+      substanciaAtiva: widget.medication.substanciaAtiva,
     );
 
     Navigator.of(context).pop(planMedication);

@@ -64,6 +64,8 @@ PlanFormScreen --> PlanStore
 PlanDetailScreen --> PlanStore
 PlanDetailScreen --> RiskEngine
 PlanDetailScreen --> LlmReviewService
+PlanFormScreen --> RiskEngine
+PlanListScreen --> RiskEngine
 
 ' Alerts & History
 AlertsScreen --> AlertStore
