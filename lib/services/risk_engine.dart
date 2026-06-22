@@ -342,8 +342,8 @@ List<RiskAlert> analyzeplan(PrescriptionPlan plan, Profile profile) {
         continue;
       }
       // Cross-reactivity groups
-      if (_matchesAny(a, ['penicillin', 'amoxicillin', 'ampicillin']) &&
-          _matchesAny(n, ['penicillin', 'amoxicillin', 'ampicillin',
+      if (_matchesAny(a, ['penicillin', 'penicilina', 'amoxicillin', 'amoxicilina', 'ampicillin']) &&
+          _matchesAny(n, ['penicillin', 'penicilina', 'amoxicillin', 'amoxicilina', 'ampicillin',
                            'flucloxacillin', 'piperacillin', 'cephalexin',
                            'cefuroxime', 'ceftriaxone'])) {
         alerts.add(RiskAlert(
